@@ -6,24 +6,24 @@ __pycache__/
 
 # Virtual environments
 venv/
+venv312/
+venv*/
 env/
 .env
+.env.*
 
-# Temporary artifacts and test files
+# Generated MJCF & temporary artifacts
+src/sorting/sorting_scene.xml
 temp/
 scratch/
 MUJOCO_LOG.TXT
 *.tmp
 *.mp4
-*.gif
-!assets/*.gif
-!results/*.png
-!results/**/*.png
-!results/*.wav
-!results/*.json
-!results/demo_prerendered.mp4
+
+# Keep showcase outputs, ignore ad-hoc local run directories
+results/runs/*
+!results/runs/run_1796071621137/
 
 # IDE
 .vscode/
 .idea/
-

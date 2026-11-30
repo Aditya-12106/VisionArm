@@ -1,8 +1,0 @@
-{
-  "run_index": 4,
-  "pure_mujoco_step_alone_ms": 0.9725,
-  "closed_loop_single_thread_ort_fps": 527.0,
-  "closed_loop_single_thread_ort_ms": 1.8977,
-  "closed_loop_default_thread_ort_fps": 703.4,
-  "closed_loop_default_thread_ort_ms": 1.4217
-}

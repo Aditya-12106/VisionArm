@@ -1,16 +1,11 @@
-# Pinned runtime dependencies for Streamlit Community Cloud (Python 3.11, CPU-only inference)
-# Verified binary wheels for manylinux2014_x86_64 (zero compilation from source)
-
-streamlit==1.51.0
-onnxruntime==1.29.0
+# Minimal runtime dependencies for VisionArm (Python 3.12, Windows/Desktop)
+mujoco==4.0.0
 gymnasium==1.4.0
 gymnasium-robotics==1.4.2
-mujoco==4.0.0
-faster-whisper==1.2.1
-av==13.1.0
-scikit-learn==1.6.1
-numpy==2.1.3
-imageio==2.38.1
-imageio-ffmpeg==0.8.1
-psutil==6.0.0
-matplotlib==3.9.2
+numpy>=2.0.0
+opencv-python>=4.10.0
+imageio>=2.34.0
+imageio-ffmpeg>=0.5.0
+streamlit>=1.40.0
+glfw>=2.7.0
+pillow>=10.0.0

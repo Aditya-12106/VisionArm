@@ -1,8 +1,0 @@
-{
-  "run_index": 5,
-  "env_recreate_mean_ms": 817.6,
-  "env_warm_reset_mean_ms": 1.2,
-  "speedup_factor": 672.1,
-  "early_termination_p50_ms": 2008.5,
-  "full_50_steps_p50_ms": 2096.0
-}

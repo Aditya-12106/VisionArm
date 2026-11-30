@@ -1,322 +1,46 @@
-name: Linux Smoke & MuJoCo Compatibility
+name: VisionArm Headless CI
 
 on:
   push:
-    branches: [ main, cleanup-experiments, polish, truth-pass, truth-pass-2, final-pass ]
+    branches: [ main, vision-sorting ]
+  pull_request:
+    branches: [ main, vision-sorting ]
   workflow_dispatch:
 
 jobs:
-  diagnose-and-strategy-a:
-    name: Strategy A (Stock MuJoCo ${{ matrix.mujoco_ver }})
+  headless-sorting-tests:
+    name: Python 3.12 Headless Sorting & Dashboard Smoke
     runs-on: ubuntu-latest
-    continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix:
-        mujoco_ver: ["4.0.0", "3.17.0", "3.12.0", "3.2.7", "3.1.6"]
 
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.11
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
           cache: "pip"
 
-      - name: Install System Dependencies
+      - name: Install System OpenGL Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y $(cat packages.txt)
+          sudo apt-get install -y libosmesa6-dev libgl1 libglib2.0-0
 
       - name: Install Python Dependencies
         run: |
-          pip install --upgrade pip
-          pip install -r requirements.txt pytest
-          pip install --force-reinstall "mujoco==${{ matrix.mujoco_ver }}"
-
-      - name: Inspect Package Versions & MuJoCo Utils
-        run: |
-          python -c "
-          import mujoco
-          import gymnasium
-          import gymnasium_robotics
-          import numpy as np
-          print('=== PACKAGE VERSIONS ===')
-          print('mujoco:', mujoco.__version__)
-          print('gymnasium:', gymnasium.__version__)
-          print('gymnasium_robotics:', gymnasium_robotics.__version__)
-          print('numpy:', np.__version__)
-          "
-
-      - name: Grep gymnasium_robotics mujoco_utils for joint_type and mjtJoint
-        run: |
-          python -c "
-          import gymnasium_robotics.utils.mujoco_utils as mu
-          import inspect
-          lines = inspect.getsource(mu).splitlines()
-          print('=== GREP RESULTS IN mujoco_utils.py ===')
-          for idx, line in enumerate(lines, 1):
-              if any(k in line for k in ['joint_type', 'mjtJoint', 'mjtEq', 'jnt_type', 'eq_type']):
-                  print(f'{idx}: {line}')
-          "
-
-      - name: Diagnose Linux pybind11 Enum Equality vs Windows
-        run: |
-          python -c "
-          import mujoco
-          import numpy as np
-
-          xml = '''<mujoco><worldbody><body name=\"b1\"><joint type=\"hinge\" name=\"j1\"/><geom size=\"0.1\" type=\"sphere\"/></body></worldbody></mujoco>'''
-          model = mujoco.MjModel.from_xml_string(xml)
-          joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'j1')
-          raw_type = model.jnt_type[joint_id]
-          HINGE = mujoco.mjtJoint.mjJNT_HINGE
-          SLIDE = mujoco.mjtJoint.mjJNT_SLIDE
-
-          print('=== LINUX ENUM DIAGNOSTICS ===')
-          print('type(raw_type):', type(raw_type))
-          print('repr(raw_type):', repr(raw_type))
-          print('(raw_type == HINGE):', (raw_type == HINGE))
-          print('(HINGE == raw_type):', (HINGE == raw_type))
-          print('(raw_type in (HINGE, SLIDE)):', (raw_type in (HINGE, SLIDE)))
-          print('type(int(raw_type)):', type(int(raw_type)))
-          print('repr(int(raw_type)):', repr(int(raw_type)))
-          print('(int(raw_type) == HINGE):', (int(raw_type) == HINGE))
-          print('(HINGE == int(raw_type)):', (HINGE == int(raw_type)))
-          print('(int(raw_type) in (HINGE, SLIDE)):', (int(raw_type) in (HINGE, SLIDE)))
-          "
-
-      - name: Dump and Upload Enum Diagnostics Artifact
-        run: |
-          mkdir -p results
-          python -c "
-          import mujoco
-          import numpy as np
-
-          xml = '''<mujoco><worldbody><body name=\"b1\"><joint type=\"hinge\" name=\"j1\"/><geom size=\"0.1\" type=\"sphere\"/></body></worldbody></mujoco>'''
-          model = mujoco.MjModel.from_xml_string(xml)
-          joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'j1')
-          raw_type = model.jnt_type[joint_id]
-          HINGE = mujoco.mjtJoint.mjJNT_HINGE
-          SLIDE = mujoco.mjtJoint.mjJNT_SLIDE
-
-          with open('results/enum_diagnostics_linux.txt', 'w') as f:
-              f.write('=== LINUX ENUM DIAGNOSTICS ===\n')
-              f.write(f'type(raw_type): {type(raw_type)}\n')
-              f.write(f'repr(raw_type): {repr(raw_type)}\n')
-              f.write(f'(raw_type == HINGE): {raw_type == HINGE}\n')
-              f.write(f'(HINGE == raw_type): {HINGE == raw_type}\n')
-              f.write(f'(raw_type in (HINGE, SLIDE)): {raw_type in (HINGE, SLIDE)}\n')
-              f.write(f'type(int(raw_type)): {type(int(raw_type))}\n')
-              f.write(f'repr(int(raw_type)): {repr(int(raw_type))}\n')
-              f.write(f'(int(raw_type) == HINGE): {int(raw_type) == HINGE}\n')
-              f.write(f'(HINGE == int(raw_type)): {HINGE == int(raw_type)}\n')
-              f.write(f'(int(raw_type) in (HINGE, SLIDE)): {int(raw_type) in (HINGE, SLIDE)}\n')
-          "
-
-      - name: Upload Enum Diagnostics Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: enum-diagnostics-mujoco-${{ matrix.mujoco_ver }}
-          path: results/enum_diagnostics_linux.txt
-
-      - name: Test Strategy A - Stock Env Creation (NO Patch)
-        env:
-          MUJOCO_GL: osmesa
-          DISABLE_MUJOCO_UTILS_PATCH: "1"
-        run: |
-          python -c "
-          import os
-          import traceback
-          import gymnasium as gym
-          import gymnasium_robotics
-
-          gym.register_envs(gymnasium_robotics)
-          try:
-              env = gym.make('FetchReach-v4', render_mode='rgb_array')
-              obs, _ = env.reset()
-              print('Strategy A PASSED without patch on mujoco ${{ matrix.mujoco_ver }}!')
-              env.close()
-          except Exception as e:
-              print('Strategy A FAILED on mujoco ${{ matrix.mujoco_ver }}:')
-              traceback.print_exc()
-              raise e
-          "
-
-  linux-smoke-strategy-b:
-    name: Strategy B (Comprehensive Patch & E2E Rollout)
-    runs-on: ubuntu-latest
-    needs: [diagnose-and-strategy-a]
-    if: always()
-
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: "pip"
-
-      - name: Install System Dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y $(cat packages.txt)
-
-      - name: Install Python Dependencies
-        run: |
-          pip install --upgrade pip
-          pip install -r requirements.txt pytest
-
-      - name: Run Test Suite (test_env_smoke & test_enum_patch)
-        env:
-          MUJOCO_GL: osmesa
-        run: |
-          pytest tests/ -v
-
-      - name: Run Preset ONNX Rollout & Verify Video Encoding
-        env:
-          MUJOCO_GL: osmesa
-        run: |
-          python -c "
-          import os
-          import traceback
-          import numpy as np
-
-          try:
-              from src.rl.rollout import run_onnx_rollout
-              from src.rl.env_utils import WORKSPACE_CENTER
-
-              goal = WORKSPACE_CENTER + np.array([-0.1, 0.0, 0.0], dtype=np.float32)
-              res = run_onnx_rollout(
-                  goal_xyz=goal,
-                  onnx_path='models/fetch_reach_actor_int8.onnx',
-                  max_steps=25,
-                  early_termination=True,
-                  render_width=320,
-                  render_height=320,
-              )
-
-              frames = res.get('frames', [])
-              print(f'Rollout executed {len(frames)} frames.')
-              assert len(frames) > 0, 'No frames rendered'
-              assert frames[0].shape == (320, 320, 3), f'Unexpected frame shape: {frames[0].shape}'
-
-              video_bytes = res.get('video_bytes')
-              assert video_bytes is not None and len(video_bytes) > 0, 'MP4 video bytes missing'
-              print(f'MP4 video successfully encoded ({len(video_bytes)} bytes).')
-              print('Linux E2E smoke test PASSED successfully!')
-          except Exception as e:
-              traceback.print_exc()
-              raise e
-          "
-
-  numpy-1-26-experiment:
-    name: NumPy 1.26.4 Compatibility Experiment (NO Patch)
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: "pip"
-
-      - name: Install System Dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y $(cat packages.txt)
-
-      - name: Install Requirements and Force NumPy 1.26.4
-        run: |
-          pip install --upgrade pip
+          python -m pip install --upgrade pip
           pip install -r requirements.txt
-          echo "=== FORCING NUMPY 1.26.4 ==="
-          pip install --force-reinstall "numpy==1.26.4" || true
-          echo "=== PIP CHECK CONFLICTS ==="
-          pip check || true
 
-      - name: Inspect Package Versions & Enum Types under NumPy 1.26.4
-        run: |
-          python -c "
-          import numpy as np
-          import mujoco
-          import gymnasium
-          import gymnasium_robotics
-          print('=== VERSIONS UNDER EXPERIMENT ===')
-          print('numpy:', np.__version__)
-          print('mujoco:', mujoco.__version__)
-          print('gymnasium:', gymnasium.__version__)
-          print('gymnasium_robotics:', gymnasium_robotics.__version__)
-
-          xml = '''<mujoco><worldbody><body name=\"b1\"><joint type=\"hinge\" name=\"j1\"/><geom size=\"0.1\" type=\"sphere\"/></body></worldbody></mujoco>'''
-          m = mujoco.MjModel.from_xml_string(xml)
-          raw_type = m.jnt_type[0]
-          print('raw_type repr:', repr(raw_type), 'type:', type(raw_type), 'dtype:', getattr(raw_type, 'dtype', None))
-          print('mjtJoint.mjJNT_HINGE repr:', repr(mujoco.mjtJoint.mjJNT_HINGE))
-          print('raw_type == mjtJoint.mjJNT_HINGE:', raw_type == mujoco.mjtJoint.mjJNT_HINGE)
-          print('raw_type in (mjtJoint.mjJNT_HINGE,):', raw_type in (mujoco.mjtJoint.mjJNT_HINGE,))
-          "
-
-      - name: Test Env Creation with NumPy 1.26.4 and NO Patch
-        env:
-          MUJOCO_GL: osmesa
-          DISABLE_MUJOCO_UTILS_PATCH: "1"
-        run: |
-          python -c "
-          import os
-          import traceback
-          import gymnasium as gym
-          import gymnasium_robotics
-
-          try:
-              env = gym.make('FetchReach-v4', render_mode='rgb_array')
-              obs, info = env.reset(seed=42)
-              print('NumPy 1.26.4 Stock Env Creation: PASSED!')
-              env.close()
-          except Exception as e:
-              print('NumPy 1.26.4 Stock Env Creation: FAILED with', type(e).__name__, e)
-              traceback.print_exc()
-          "
-
-  linux-memory-benchmark:
-    name: Linux Memory Benchmark (1 session vs 3 concurrent)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: "pip"
-
-      - name: Install System Dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y $(cat packages.txt)
-
-      - name: Install Python Dependencies & Selenium
-        run: |
-          pip install --upgrade pip
-          pip install -r requirements.txt pytest selenium
-
-      - name: Run Linux Streamlit Server Memory Benchmark
+      - name: Verify Core Imports & Dashboard Syntax
         env:
           MUJOCO_GL: osmesa
         run: |
-          python src/bench/measure_streamlit_linux.py
+          python -c "import mujoco, gymnasium, gymnasium_robotics, cv2, numpy, imageio, streamlit; import src.sorting.main, app.sorting_dashboard; print('Imports OK')"
 
-      - name: Upload Memory Results Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: streamlit_memory_v4
-          path: results/streamlit_memory_v4.json
-
+      - name: Run Sorting Unit, Integration & Regression Suite
+        env:
+          MUJOCO_GL: osmesa
+        run: |
+          python tests/test_enum_patch.py
+          python tests/test_sorting.py

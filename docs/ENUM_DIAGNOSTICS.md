@@ -53,5 +53,5 @@ Coercing the NumPy scalar integer to a standard Python `int` (`int(raw_type)`) r
 - `HINGE == int(raw_type)` &rarr; `True`
 - `int(raw_type) in (HINGE, SLIDE)` &rarr; `True`
 
-The patch intercepts `model.jnt_type` and `model.eq_type` in `src/rl/env_utils.py` and returns standard Python integers, ensuring full cross-platform compatibility across Windows, Linux CI, and Streamlit Community Cloud.
+The patch (`apply_mujoco_utils_patch()` in `src/rl/env_utils.py`) monkey-patches `get_joint_qpos`, `get_joint_qvel`, `set_joint_qpos`, `set_joint_qvel`, `reset_mocap_welds`, and `reset_mocap2body_xpos` in `gymnasium_robotics.utils.mujoco_utils` to coerce `model.jnt_type[joint_id]` and `model.eq_type` values with `int(...)` before enum equality comparisons and tuple membership checks. This addresses the observed NumPy scalar / pybind11 enum comparison issue in the tested configurations.
 
