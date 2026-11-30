@@ -117,14 +117,3 @@ Recorded on a Windows laptop CPU (`results/runs/run_1796071621137/` and `tests/t
 ## Detailed Documentation
 
 For full architectural details, module responsibilities, and coordinate specifications, see [docs/SORTING_PROJECT.md](docs/SORTING_PROJECT.md) and [docs/ENUM_DIAGNOSTICS.md](docs/ENUM_DIAGNOSTICS.md).
-
----
-
-## Attribution & License
-
-VisionArm was adapted from the open-source repository [Saksham-19-cyber/voice-robot-arm-edge](https://github.com/Saksham-19-cyber/voice-robot-arm-edge/) (MIT License — see [LICENSE](LICENSE)).
-
-Specifically, VisionArm reuses:
-- **`src/rl/env_utils.py`** (MuJoCo `pybind11` enum compatibility patch and headless/OSMesa rendering setup; documented in [docs/ENUM_DIAGNOSTICS.md](docs/ENUM_DIAGNOSTICS.md) and tested in `tests/test_enum_patch.py`).
-
-All sorting, RGB-D camera, OpenCV localization, task-parsing, open-top box scene, replenishment, and Streamlit sorting dashboard components (`src/sorting/`, `app/sorting_dashboard.py`, `tests/test_sorting.py`) were developed for VisionArm.
