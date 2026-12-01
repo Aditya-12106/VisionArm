@@ -1,4 +1,4 @@
-## VisionArm — Vision-Guided Multi-Colour Block Sorting
+# VisionArm — Vision-Guided Multi-Colour Block Sorting
 
 **Vision-Guided Multi-Colour Block Sorting Using a Simulated 7-DOF Robotic Manipulator**
 
